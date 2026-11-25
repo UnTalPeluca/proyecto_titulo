@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Plano técnico de sala | Supermercado</title>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body class="publico">
+  <div class="buscador-flotante">
+    <form class="buscador" id="formBusqueda" role="search">
+      <label class="sr-only" for="busqueda">Buscar productos por nombre o SKU</label>
+      <svg class="buscador-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5"></circle>
+        <path d="m16 16 4.5 4.5"></path>
+      </svg>
+      <input id="busqueda" type="search" autocomplete="off" placeholder="Buscar producto o SKU…" aria-describedby="ayudaBusqueda">
+      <p class="sr-only ayuda" id="ayudaBusqueda">Escribe para buscar. Tip: también puedes usar el código SKU.</p>
+      <button type="button" class="btn-limpiar" id="btnLimpiarBusqueda" hidden aria-label="Limpiar búsqueda">×</button>
+    </form>
+    <div id="resultados" class="resultados" aria-live="polite"></div>
+  </div>
+
+  <div class="sesion" id="sesion" aria-label="Acceso de personal"></div>
+
+  <main class="app-shell">
+    <section class="vista-inicio" id="vistaInicio" aria-labelledby="tituloInicio">
+      <h1 id="tituloInicio" class="sr-only">Encuentra cualquier producto en la sala</h1>
+
+      <section class="mapa-seccion" aria-labelledby="tituloMapa">
+        <h2 id="tituloMapa" class="sr-only">Plano interactivo de la sala</h2>
+        <ul class="leyenda leyenda-publica" aria-label="Leyenda del plano">
+          <li><span class="punto punto-gondola"></span>Góndola</li>
+          <li><span class="punto punto-seleccion"></span>Sección seleccionada</li>
+        </ul>
+        <ul class="leyenda leyenda-operativa" aria-label="Leyenda de stock en piso">
+          <li><span class="punto estado-normal"></span>Con stock</li>
+          <li><span class="punto estado-alerta"></span>Monopallet</li>
+          <li><span class="punto estado-critico"></span>Quiebre</li>
+          <li><span class="punto estado-vacio"></span>Sin productos</li>
+        </ul>
+        <div class="controles-mapa" role="group" aria-label="Controles del plano">
+          <button type="button" id="btnZoomIn" aria-label="Acercar plano">+</button>
+          <button type="button" id="btnZoomOut" aria-label="Alejar plano">−</button>
+          <button type="button" id="btnCentrar" class="btn-centrar" aria-label="Centrar plano">Centrar</button>
+        </div>
+        <div id="mapa" class="mapa" aria-live="polite" tabindex="0">Cargando mapa…</div>
+      </section>
+
+      <aside id="detalle" class="detalle" aria-labelledby="tituloDetalle" hidden>
+        <button type="button" class="cerrar" id="btnCerrarDetalle" aria-label="Cerrar detalle">×</button>
+        <div id="contenidoDetalle"></div>
+      </aside>
+    </section>
+
+    <section id="vistaAdmin" class="admin" aria-labelledby="tituloAdmin" hidden>
+      <header class="seccion-header">
+        <div>
+          <p class="eyebrow">Solo personal autorizado</p>
+          <h2 id="tituloAdmin">Administración de productos</h2>
+        </div>
+        <button type="button" class="btn btn-suave" id="btnRecargarAdmin">Recargar</button>
+      </header>
+      <div class="admin-grid">
+        <form id="formProducto" class="tarjeta">
+          <h3 id="tituloFormProducto">Nuevo producto</h3>
+          <div class="campos">
+            <label>SKU<input name="sku" maxlength="40" required></label>
+            <label>Nombre<input name="nombre" maxlength="150" required></label>
+            <label>Precio<input name="precio" type="number" min="0" step="0.01" required></label>
+            <label>Categoría<select name="categoria_id" required></select></label>
+          </div>
+          <div class="acciones">
+            <button type="submit" class="btn btn-primario" id="btnGuardarProducto">Crear producto</button>
+            <button type="button" class="btn btn-suave" id="btnCancelarEdicion" hidden>Cancelar</button>
+          </div>
+        </form>
+
+        <div class="tarjeta">
+          <h3>Productos cargados</h3>
+          <div id="listaAdmin" class="lista-admin"></div>
+        </div>
+
+        <form id="formCategoria" class="tarjeta">
+          <h3>Gestión de categorías</h3>
+          <div class="campos">
+            <label>Nombre de categoría<input name="nombre_categoria" maxlength="80" required></label>
+            <label>Descripción<input name="descripcion" maxlength="150" placeholder="Informativa"></label>
+          </div>
+          <div class="acciones">
+            <button type="submit" class="btn btn-primario" id="btnGuardarCategoria">Crear categoría</button>
+            <button type="button" class="btn btn-suave" id="btnCancelarCategoria" hidden>Cancelar</button>
+          </div>
+          <div id="listaCategorias" class="lista-admin"></div>
+        </form>
+
+        <form id="formPasillo" class="tarjeta">
+          <h3>Gestión de pasillos</h3>
+          <div class="campos">
+            <label>Número<input name="numero_pasillo" type="number" min="1" max="255" required></label>
+            <label>Zona de tienda<input name="zona_tienda" maxlength="100" required></label>
+            <label>Fila grid<input name="fila_grid" type="number" min="1" max="255" required></label>
+            <label>Columna grid<input name="col_grid" type="number" min="1" max="255" required></label>
+          </div>
+          <div class="acciones">
+            <button type="submit" class="btn btn-primario" id="btnGuardarPasillo">Crear pasillo</button>
+            <button type="button" class="btn btn-suave" id="btnCancelarPasillo" hidden>Cancelar</button>
+          </div>
+          <div id="listaPasillos" class="lista-admin"></div>
+        </form>
+
+        <form id="formUbicacion" class="tarjeta">
+          <h3>Asignar producto a un módulo</h3>
+          <div class="campos">
+            <label>Producto<select name="producto_id" required></select></label>
+            <label>Módulo del mapa<select name="modulo_id" required></select></label>
+            <label>Cantidad actual<input name="cantidad_actual" type="number" min="0" required></label>
+            <label>Stock mínimo<input name="stock_minimo" type="number" min="0" required></label>
+          </div>
+          <button type="submit" class="btn btn-primario">Asignar ubicación</button>
+        </form>
+
+        <div class="tarjeta">
+          <h3>Ubicaciones del producto</h3>
+          <select id="selProductoUbicaciones" aria-label="Producto para ver sus ubicaciones"></select>
+          <div id="listaUbicacionesAdmin" class="lista-admin"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="loginDialog" class="modal" aria-labelledby="tituloLogin">
+    <form id="loginForm" class="modal-form">
+      <button type="button" class="cerrar" id="btnCerrarLogin" aria-label="Cerrar inicio de sesión">×</button>
+      <p class="eyebrow">Acceso</p>
+      <h2 id="tituloLogin">Iniciar sesión</h2>
+      <p>Entra para reponer stock o administrar el catálogo.</p>
+      <label>Correo<input type="email" name="email" required autocomplete="username" placeholder="admin@supermercado.local"></label>
+      <label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label>
+      <p id="loginError" class="error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primario">Entrar</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
