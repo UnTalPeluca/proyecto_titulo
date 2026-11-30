@@ -457,7 +457,6 @@ const distribucionSala = () => ({
 const decoracionPlano = `
   <div class="muro" aria-hidden="true"></div>
   <div class="muro-opening" aria-hidden="true"></div>
-  <div class="plano-titulo" aria-hidden="true">PLANTA BAJA · SALA DE VENTAS</div>
   <div class="brujula" aria-hidden="true">N <span>↑</span></div>
   <div class="zona-inferior" aria-hidden="true">
     <div class="caja">CAJA 1</div>

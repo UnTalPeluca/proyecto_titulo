@@ -458,30 +458,19 @@ body.publico .resultado .badge {
   pointer-events: none;
 }
 
-.plano-titulo,
 .brujula {
   position: absolute;
   z-index: 6;
-  color: #94a3b8;
-  font-size: 0.58rem;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  pointer-events: none;
-}
-
-.plano-titulo {
-  top: 24px;
-  left: 34px;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-}
-
-.brujula {
   top: 24px;
   right: 34px;
   display: grid;
   place-items: center;
   gap: 0.1rem;
+  color: #94a3b8;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  pointer-events: none;
 }
 
 .brujula span {
