@@ -745,8 +745,51 @@ body.publico .resultado .badge {
   grid-column: 3;
 }
 
-.plano-publico .mural-tramo {
-  cursor: pointer;
+.mural-publico {
+  gap: 2px;
+  padding: 6px 8px;
+}
+
+.mural-publico .mural-cabecera {
+  justify-content: center;
+}
+
+.mural-publico .mural-cabecera strong {
+  font-size: 0.66rem;
+}
+
+.mural-publico .mural-tramos {
+  gap: 0;
+}
+
+.mural-publico .segmento-publico {
+  min-height: 18px;
+}
+
+.plano-publico .mural-vertical {
+  padding: 8px 4px;
+}
+
+.plano-publico .mural-vertical .mural-cabecera {
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.plano-publico .mural-vertical .mural-cabecera strong {
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.plano-publico .mural-vertical .mural-tramos {
+  gap: 0;
+}
+
+.mural-publico .pin-publico {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  font-size: 7px;
 }
 
 .banda {

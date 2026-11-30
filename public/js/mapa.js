@@ -779,11 +779,11 @@ const plantillaPlano = (publico) => {
 
   return `<div class="plano${publico ? ' plano-publico' : ' plano-operativo'}">
   ${decoracionPlano}
-  ${zonaSuperiorPerimetral(perimetro.fondo)}
-  ${zonaLateralPerimetral(perimetro.izquierda, 'izquierda', 'norte')}
-  ${zonaLateralPerimetral(perimetro.izquierda, 'izquierda', 'sur')}
-  ${zonaLateralPerimetral(perimetro.derecha, 'derecha', 'norte')}
-  ${zonaLateralPerimetral(perimetro.derecha, 'derecha', 'sur')}
+  ${zonaSuperiorPerimetral(perimetro.fondo, publico)}
+  ${zonaLateralPerimetral(perimetro.izquierda, 'izquierda', 'norte', publico)}
+  ${zonaLateralPerimetral(perimetro.izquierda, 'izquierda', 'sur', publico)}
+  ${zonaLateralPerimetral(perimetro.derecha, 'derecha', 'norte', publico)}
+  ${zonaLateralPerimetral(perimetro.derecha, 'derecha', 'sur', publico)}
   <div class="corredor-central">
     <div class="islas">${plantillaIslaCentral(0)}${plantillaIslaCentral(1)}</div>
     <span class="etiqueta-central">Pasillo Central</span>
@@ -899,28 +899,40 @@ const tramoMural = (tramo, pasillo) => {
   </div>`;
 };
 
-const muralPerimetral = (pasillo, orientacion, tramos = null) => {
+const tramoPublicoMural = (tramo, pasillo) => {
+  const foco = tramoEsFoco(tramo);
+  const pin = foco ? '<span class="pin-publico" aria-hidden="true">●</span>' : '';
+  const atributoFoco = foco ? ' data-foco="true"' : '';
+  return `<div class="segmento-publico${foco ? ' seleccionado' : ''}" style="flex:${tramo.fin - tramo.inicio} 1 0%" data-tramo-id="${tramo.id}" data-pasillo-id="${pasillo.id}"${atributoFoco} aria-hidden="true">${pin}</div>`;
+};
+
+const muralPerimetral = (pasillo, orientacion, tramos = null, publico = false) => {
   const nombre = nombreZonaPerimetral(pasillo);
   const detalle = detalleZonaPerimetral(pasillo);
   const lista = (tramos ?? (pasillo.tramos ?? []).map((tramo) => datosTramo(tramo, pasillo)))
     .sort((a, b) => a.inicio - b.inicio);
   const resaltado = state.seleccion.pasilloId === pasillo.id ? ' resaltado' : '';
   const etiqueta = etiquetaZonaPerimetral(pasillo);
+  const cabecera = publico
+    ? `<strong>${escapeHtml(zonaTienda(pasillo))}</strong>`
+    : `<strong>${escapeHtml(nombre)}</strong>${detalle ? `<small>${escapeHtml(detalle)}</small>` : ''}`;
 
-  return `<section class="mural mural-${orientacion}${resaltado}" data-pasillo-id="${pasillo.id}" data-tono="${tonoSector(zonaTienda(pasillo))}" aria-label="${escapeHtml(etiqueta)}">
-    <header class="mural-cabecera"><strong>${escapeHtml(nombre)}</strong>${detalle ? `<small>${escapeHtml(detalle)}</small>` : ''}</header>
-    <div class="mural-tramos">${lista.map((tramo) => tramoMural(tramo, pasillo)).join('')}</div>
+  return `<section class="mural mural-${orientacion}${publico ? ' mural-publico' : ''}${resaltado}" data-pasillo-id="${pasillo.id}" data-tono="${tonoSector(zonaTienda(pasillo))}" aria-label="${escapeHtml(etiqueta)}">
+    <header class="mural-cabecera">${cabecera}</header>
+    <div class="mural-tramos">${lista.map((tramo) => (
+      publico ? tramoPublicoMural(tramo, pasillo) : tramoMural(tramo, pasillo)
+    )).join('')}</div>
   </section>`;
 };
 
-const zonaSuperiorPerimetral = (pasillos) => {
+const zonaSuperiorPerimetral = (pasillos, publico) => {
   if (!pasillos.length) return '';
   return `<div class="zona-perimetral zona-superior" style="--zonas:${pasillos.length}">
-    ${pasillos.map((pasillo) => muralPerimetral(pasillo, 'horizontal')).join('')}
+    ${pasillos.map((pasillo) => muralPerimetral(pasillo, 'horizontal', null, publico)).join('')}
   </div>`;
 };
 
-const zonaLateralPerimetral = (pasillo, lado, segmento) => {
+const zonaLateralPerimetral = (pasillo, lado, segmento, publico) => {
   if (!pasillo) return '';
   const tramos = (pasillo.tramos ?? []).map((tramo) => datosTramo(tramo, pasillo)).sort((a, b) => a.inicio - b.inicio);
   const mitad = Math.ceil(tramos.length / 2);
@@ -928,7 +940,7 @@ const zonaLateralPerimetral = (pasillo, lado, segmento) => {
   if (!visibles.length) return '';
 
   return `<div class="zona-perimetral zona-lateral zona-${lado} zona-${segmento}">
-    ${muralPerimetral(pasillo, 'vertical', visibles)}
+    ${muralPerimetral(pasillo, 'vertical', visibles, publico)}
   </div>`;
 };
 
@@ -1199,8 +1211,7 @@ export const initMapa = ({ onSelect: callback } = {}) => {
   };
 
   contenedor.addEventListener('click', (evento) => {
-    const mural = evento.target.closest('.zona-perimetral');
-    if (!esOperativo() && !mural) return;
+    if (!esOperativo()) return;
     if (ignorarClic) {
       ignorarClic = false;
       return;
@@ -1212,7 +1223,6 @@ export const initMapa = ({ onSelect: callback } = {}) => {
     }
     const boton = evento.target.closest('[data-tramo-id]');
     if (!boton) return;
-    if (!esOperativo() && !boton.closest('.zona-perimetral')) return;
     abrirTramoMapa(boton);
   });
 
