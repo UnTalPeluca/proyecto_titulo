@@ -599,14 +599,13 @@ const bandaUnidad = (unidad) => {
 
   const caras = unidad.caras.map((referencia) => {
     const zona = zonaTienda(referencia.pasillo);
-    const resaltado = state.seleccion.pasilloId === referencia.pasillo.id ? ' resaltado' : '';
     const etiqueta = esOperativo()
       ? `<span class="cara-etiqueta">${escapeHtml(etiquetaLado(referencia.lado))}</span>`
       : '';
     const contenido = esOperativo()
       ? caraOperativa(referencia)
       : caraPublica(referencia);
-    return `<div class="cara cara-${referencia.lado}${resaltado}" data-tono="${tonoSector(zona)}">${etiqueta}${contenido}</div>`;
+    return `<div class="cara cara-${referencia.lado}" data-tono="${tonoSector(zona)}">${etiqueta}${contenido}</div>`;
   });
   const respaldo = caras.length > 1 ? '<div class="respaldo" aria-hidden="true"></div>' : '';
   const simple = caras.length === 1 ? ' gondola-simple' : '';
@@ -911,13 +910,12 @@ const muralPerimetral = (pasillo, orientacion, tramos = null, publico = false) =
   const detalle = detalleZonaPerimetral(pasillo);
   const lista = (tramos ?? (pasillo.tramos ?? []).map((tramo) => datosTramo(tramo, pasillo)))
     .sort((a, b) => a.inicio - b.inicio);
-  const resaltado = state.seleccion.pasilloId === pasillo.id ? ' resaltado' : '';
   const etiqueta = etiquetaZonaPerimetral(pasillo);
   const cabecera = publico
     ? `<strong>${escapeHtml(zonaTienda(pasillo))}</strong>`
     : `<strong>${escapeHtml(nombre)}</strong>${detalle ? `<small>${escapeHtml(detalle)}</small>` : ''}`;
 
-  return `<section class="mural mural-${orientacion}${publico ? ' mural-publico' : ''}${resaltado}" data-pasillo-id="${pasillo.id}" data-tono="${tonoSector(zonaTienda(pasillo))}" aria-label="${escapeHtml(etiqueta)}">
+  return `<section class="mural mural-${orientacion}${publico ? ' mural-publico' : ''}" data-pasillo-id="${pasillo.id}" data-tono="${tonoSector(zonaTienda(pasillo))}" aria-label="${escapeHtml(etiqueta)}">
     <header class="mural-cabecera">${cabecera}</header>
     <div class="mural-tramos">${lista.map((tramo) => (
       publico ? tramoPublicoMural(tramo, pasillo) : tramoMural(tramo, pasillo)
