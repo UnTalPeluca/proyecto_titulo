@@ -1,6 +1,14 @@
 import { api } from './api.js';
 import { state } from './state.js';
-import { debounce, dinero, escapeHtml, etiquetaLado } from './utils.js';
+import {
+  debounce,
+  dinero,
+  escapeHtml,
+  esPerimetral,
+  etiquetaLado,
+  etiquetaTramoPerimetral,
+  numeroPasillo,
+} from './utils.js';
 
 const entrada = document.getElementById('busqueda');
 const contenedor = document.getElementById('resultados');
@@ -8,7 +16,28 @@ const botonLimpiar = document.getElementById('btnLimpiarBusqueda');
 let onSelect = () => {};
 let consulta = '';
 
-const textoUbicacion = (ubicacion) => `Pasillo ${ubicacion.pasillo.numeroPasillo} · Tramo ${ubicacion.tramo.numeroMetro} · ${etiquetaLado(ubicacion.tramo.lado)} · Módulo ${ubicacion.modulo.id} / Nivel ${ubicacion.modulo.nivelAltura}`;
+const rangoTramo = (ubicacion) => {
+  const pasillo = state.mapa.find((item) => Number(item.id) === Number(ubicacion.pasillo.id));
+  const tramo = pasillo?.tramos?.find((item) => Number(item.id) === Number(ubicacion.tramo.id));
+  const numero = Number(ubicacion.tramo.numeroMetro ?? tramo?.numeroMetro ?? 1);
+  const metros = Number(ubicacion.tramo.metros ?? tramo?.metros ?? 1.2);
+  const inicio = pasillo
+    ? (pasillo.tramos ?? []).reduce((total, anterior) => {
+      const numeroAnterior = Number(anterior.numeroMetro ?? 0);
+      if (numeroAnterior >= numero || anterior.lado !== ubicacion.tramo.lado) return total;
+      return total + Number(anterior.metros ?? 1.2);
+    }, 0)
+    : (numero - 1) * metros;
+  return { numero, inicio, fin: inicio + metros };
+};
+
+const textoUbicacion = (ubicacion) => {
+  const { numero, inicio, fin } = rangoTramo(ubicacion);
+  if (esPerimetral(ubicacion.pasillo)) {
+    return etiquetaTramoPerimetral(ubicacion.pasillo, numero, inicio, fin);
+  }
+  return `Pasillo ${numeroPasillo(ubicacion.pasillo)} · Tramo ${numero} · ${etiquetaLado(ubicacion.tramo.lado)} · Módulo ${ubicacion.modulo.id} / Nivel ${ubicacion.modulo.nivelAltura}`;
+};
 
 const plantillaUbicacion = (ubicacion, productoId) => {
   if (ubicacion.alertaStockMinimo) {

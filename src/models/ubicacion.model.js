@@ -11,6 +11,7 @@ const UBICACION_COLUMNAS = `
   t.id AS tramo_id,
   t.numero_metro,
   t.lado,
+  mt.metros AS tramo_metros,
   pa.id AS pasillo_id,
   pa.numero_pasillo,
   pa.nombre_seccion,
@@ -23,6 +24,7 @@ const UBICACION_JOINS = `
   FROM ubicacion_stock_sala us
   JOIN modulos_gondola m ON m.id = us.modulo_id
   JOIN tramos_metro t ON t.id = m.tramo_id
+  LEFT JOIN metros_tramos mt ON mt.tramo_id = t.id
   JOIN pasillos pa ON pa.id = t.pasillo_id
 `;
 

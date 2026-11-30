@@ -27,6 +27,30 @@ export const estadoStock = (item) => {
 
 export const etiquetaLado = (lado) => (lado === 'izquierda' ? 'Izq.' : 'Der.');
 
+export const numeroPasillo = (pasillo) => Number(
+  pasillo?.numeroPasillo ?? pasillo?.numero_pasillo ?? 0,
+);
+
+export const esPerimetral = (pasillo) => numeroPasillo(pasillo) > 16;
+
+export const nombreZonaPerimetral = (pasillo) => String(
+  pasillo?.nombreSeccion ?? pasillo?.nombre_seccion ?? '',
+).split('·')[0].trim();
+
+export const detalleZonaPerimetral = (pasillo) => String(
+  pasillo?.nombreSeccion ?? pasillo?.nombre_seccion ?? '',
+).split('·').slice(1).join('·').trim();
+
+export const etiquetaZonaPerimetral = (pasillo) => `Zona Perimetral · ${nombreZonaPerimetral(pasillo)}`;
+
+export const etiquetaTramoPerimetral = (pasillo, numeroMetro, inicio, fin) => (
+  `${etiquetaZonaPerimetral(pasillo)} · Tramo ${numeroMetro} ${Number(inicio).toFixed(1)}–${Number(fin).toFixed(1)} m`
+);
+
+export const etiquetaPasillo = (pasillo) => (
+  esPerimetral(pasillo) ? etiquetaZonaPerimetral(pasillo) : `P${numeroPasillo(pasillo)}`
+);
+
 let temporizadorToast;
 
 export const notificar = (mensaje, tipo = 'ok') => {

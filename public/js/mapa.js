@@ -3,7 +3,16 @@ import { recargar as recargarAdmin } from './admin.js';
 import { pintarResultados, recargar as recargarBusqueda } from './search.js';
 import { puedeAjustar, puedeConfigurarMetros, rolNormalizado, state } from './state.js';
 import { controlesStock } from './stock.js';
-import { escapeHtml, etiquetaLado, notificar } from './utils.js';
+import {
+  detalleZonaPerimetral,
+  escapeHtml,
+  esPerimetral,
+  etiquetaLado,
+  etiquetaTramoPerimetral,
+  etiquetaZonaPerimetral,
+  nombreZonaPerimetral,
+  notificar,
+} from './utils.js';
 
 const contenedor = document.getElementById('mapa');
 const seccionMapa = document.querySelector('.mapa-seccion');
@@ -109,6 +118,8 @@ const aplicarFocoMonopalletBusqueda = () => {
     const debeResaltar = tramos.has(Number(nodo.dataset.tramoId));
     if (nodo.classList.contains('tramo')) nodo.classList.toggle('resaltado', debeResaltar);
     if (nodo.classList.contains('segmento-publico')) nodo.classList.toggle('seleccionado', debeResaltar);
+    if (nodo.classList.contains('mural-tramo')) nodo.classList.toggle('resaltado', debeResaltar);
+    if (nodo.classList.contains('barra-nivel')) nodo.classList.toggle('seleccionada', debeResaltar);
   });
 };
 
@@ -279,7 +290,9 @@ const sanitizarResultados = () => {
       const hallazgo = encontrarTramo(Number(ubicacion.dataset.tramoId));
       const datos = hallazgo ? datosTramo(hallazgo.tramo, hallazgo.pasillo) : null;
       ruta.textContent = hallazgo
-        ? `Pasillo ${hallazgo.pasillo.numeroPasillo} · ${hallazgo.pasillo.nombreSeccion} · ${nombreLado(hallazgo.tramo.lado)} · ${datos.codigo} ${datos.inicio.toFixed(1)}–${datos.fin.toFixed(1)} m`
+        ? (esPerimetral(hallazgo.pasillo)
+          ? etiquetaTramoPerimetral(hallazgo.pasillo, Math.round(numeroDato(hallazgo.tramo, 'numeroMetro', 'numero_metro', 1)), datos.inicio, datos.fin)
+          : `Pasillo ${hallazgo.pasillo.numeroPasillo} · ${hallazgo.pasillo.nombreSeccion} · ${nombreLado(hallazgo.tramo.lado)} · ${datos.codigo} ${datos.inicio.toFixed(1)}–${datos.fin.toFixed(1)} m`)
         : 'Ubicación en sala';
       ubicacion.querySelector('.stock')?.setAttribute('hidden', '');
     } else {
@@ -377,11 +390,33 @@ const rangoPasillo = (pasillo, lado = null) => {
 
 const COL_GRID_NORTE = 1;
 const COL_GRID_SUR = 2;
+const FILA_GRID_FONDO = 10;
+const FILA_GRID_COSTADO = 11;
+const COL_GRID_IZQUIERDA = 1;
+const COL_GRID_DERECHA = 2;
 
 const zonaDelPasillo = (pasillo) => {
+  if (esPerimetral(pasillo)) return null;
   const colGrid = numeroDato(pasillo, 'colGrid', 'col_grid', COL_GRID_SUR);
   if (colGrid === COL_GRID_NORTE) return 'norte';
   return 'sur';
+};
+
+const perimetralesPorBorde = () => {
+  const zonas = state.mapa.filter(esPerimetral);
+  return {
+    fondo: zonas
+      .filter((pasillo) => numeroDato(pasillo, 'filaGrid', 'fila_grid', 0) === FILA_GRID_FONDO)
+      .sort((a, b) => numeroDato(a, 'colGrid', 'col_grid', 0) - numeroDato(b, 'colGrid', 'col_grid', 0)),
+    izquierda: zonas.find((pasillo) => (
+      numeroDato(pasillo, 'filaGrid', 'fila_grid', 0) === FILA_GRID_COSTADO
+      && numeroDato(pasillo, 'colGrid', 'col_grid', 0) === COL_GRID_IZQUIERDA
+    )) ?? null,
+    derecha: zonas.find((pasillo) => (
+      numeroDato(pasillo, 'filaGrid', 'fila_grid', 0) === FILA_GRID_COSTADO
+      && numeroDato(pasillo, 'colGrid', 'col_grid', 0) === COL_GRID_DERECHA
+    )) ?? null,
+  };
 };
 
 const distribucionZona = (zona) => {
@@ -424,13 +459,7 @@ const decoracionPlano = `
   <div class="muro-opening" aria-hidden="true"></div>
   <div class="plano-titulo" aria-hidden="true">PLANTA BAJA · SALA DE VENTAS</div>
   <div class="brujula" aria-hidden="true">N <span>↑</span></div>
-  <div class="zona-fija zona-superior" aria-hidden="true">
-    <div class="bloque-fijo frio"><strong>LÁCTEOS</strong><small>FRIGORÍFICOS · FONDO</small></div>
-    <div class="bloque-fijo congelados"><strong>CONGELADOS</strong><small>CÁMARAS · FONDO</small></div>
-    <div class="bloque-fijo carnes"><strong>CARNES Y PESCADOS</strong><small>MOSTRADOR · FONDO</small></div>
-    <div class="bloque-fijo panaderia"><strong>PANADERÍA</strong><small>HORNOS · FONDO</small></div>
-  </div>
-  <div class="zona-fija zona-inferior" aria-hidden="true">
+  <div class="zona-inferior" aria-hidden="true">
     <div class="caja">CAJA 1</div>
     <div class="caja">CAJA 2</div>
     <div class="caja">CAJA 3</div>
@@ -438,10 +467,6 @@ const decoracionPlano = `
     <div class="caja">CAJA 5</div>
     <div class="entrada">ENTRADA / SALIDA</div>
   </div>
-  <div class="zona-fija zona-lateral zona-izquierda zona-norte" aria-hidden="true">FRUTAS Y VERDURAS · PERÍMETRO</div>
-  <div class="zona-fija zona-lateral zona-izquierda zona-sur" aria-hidden="true">FRUTAS Y VERDURAS · PERÍMETRO</div>
-  <div class="zona-fija zona-lateral zona-derecha zona-norte" aria-hidden="true">LIMPIEZA Y HOGAR · PERÍMETRO</div>
-  <div class="zona-fija zona-lateral zona-derecha zona-sur" aria-hidden="true">LIMPIEZA Y HOGAR · PERÍMETRO</div>
 `;
 
 const zonaTienda = (pasillo) => textoDato(
@@ -743,6 +768,7 @@ const actualizarAsignacionCentral = async (accion) => {
 
 const plantillaPlano = (publico) => {
   const { norte, sur } = distribucionSala();
+  const perimetro = perimetralesPorBorde();
   const nombreZona = { norte: 'Norte', sur: 'Sur' };
   const columnas = (unidades) => unidades
     .map((unidad) => `minmax(0, ${unidad.ancho}fr)`)
@@ -753,6 +779,11 @@ const plantillaPlano = (publico) => {
 
   return `<div class="plano${publico ? ' plano-publico' : ' plano-operativo'}">
   ${decoracionPlano}
+  ${zonaSuperiorPerimetral(perimetro.fondo)}
+  ${zonaLateralPerimetral(perimetro.izquierda, 'izquierda', 'norte')}
+  ${zonaLateralPerimetral(perimetro.izquierda, 'izquierda', 'sur')}
+  ${zonaLateralPerimetral(perimetro.derecha, 'derecha', 'norte')}
+  ${zonaLateralPerimetral(perimetro.derecha, 'derecha', 'sur')}
   <div class="corredor-central">
     <div class="islas">${plantillaIslaCentral(0)}${plantillaIslaCentral(1)}</div>
     <span class="etiqueta-central">Pasillo Central</span>
@@ -826,6 +857,81 @@ const modulosPorNivel = (tramo) => {
   ));
 };
 
+const modulosMuralPorNivel = (tramo) => {
+  const modulos = [...(tramo.modulos ?? [])].sort((a, b) => (
+    numeroDato(a, 'nivelAltura', 'nivel_altura', 0) - numeroDato(b, 'nivelAltura', 'nivel_altura', 0)
+  ));
+  const conNiveles = modulos.some((modulo) => numeroDato(modulo, 'nivelAltura', 'nivel_altura', 0) > 0);
+  return [1, 2, 3].map((nivel) => (
+    conNiveles
+      ? modulos.find((modulo) => numeroDato(modulo, 'nivelAltura', 'nivel_altura', 0) === nivel) ?? null
+      : modulos[nivel - 1] ?? null
+  ));
+};
+
+const barraNivelMural = (modulo, nivel, tramo, pasillo) => {
+  const estado = estadoModulo(modulo ?? {});
+  const piso = stockPiso(modulo ?? {});
+  const capacidad = Math.max(1, numeroDato(modulo, 'capacidadMax', 'capacidad_max', 30));
+  const proporcion = limitarValor(Math.round((piso / capacidad) * 100), 8, 100);
+  const foco = modulo?.id != null
+    && state.seleccion.moduloId === modulo.id
+    && tramoEsFoco(tramo);
+  const etiqueta = `${etiquetaZonaPerimetral(pasillo)} · ${tramo.codigo} · Nivel ${nivel} · ${etiquetasEstado[estado]} · ${piso}/${capacidad}`;
+  const atributoModulo = modulo?.id != null ? ` data-modulo-id="${modulo.id}"` : '';
+  const atributoFoco = foco ? ' data-foco="true"' : '';
+
+  return `<button type="button" class="barra-nivel estado-${estado}${foco ? ' seleccionada' : ''}" style="--proporcion:${proporcion}%" data-nivel="${nivel}" data-tramo-id="${tramo.id}" data-pasillo-id="${pasillo.id}"${atributoModulo}${atributoFoco} title="${escapeHtml(etiqueta)}" aria-label="${escapeHtml(etiqueta)}"></button>`;
+};
+
+const tramoMural = (tramo, pasillo) => {
+  const foco = tramoEsFoco(tramo);
+  const etiqueta = etiquetaTramoPerimetral(pasillo, Math.round(numeroDato(tramo, 'numeroMetro', 'numero_metro', 1)), tramo.inicio, tramo.fin);
+  const barras = modulosMuralPorNivel(tramo)
+    .map((modulo, indice) => barraNivelMural(modulo, indice + 1, tramo, pasillo))
+    .join('');
+  const atributoFoco = foco && state.seleccion.moduloId == null ? ' data-foco="true"' : '';
+
+  return `<div class="mural-tramo${foco ? ' resaltado' : ''}" role="button" tabindex="0" data-tramo-id="${tramo.id}" data-pasillo-id="${pasillo.id}"${atributoFoco} title="${escapeHtml(etiqueta)}" aria-label="${escapeHtml(etiqueta)}">
+    <span class="mural-tramo-codigo">${escapeHtml(tramo.codigoCorto)}</span>
+    <span class="mural-tramo-metros">${tramo.metros.toFixed(1)} m</span>
+    <span class="barras-riel">${barras}</span>
+  </div>`;
+};
+
+const muralPerimetral = (pasillo, orientacion, tramos = null) => {
+  const nombre = nombreZonaPerimetral(pasillo);
+  const detalle = detalleZonaPerimetral(pasillo);
+  const lista = (tramos ?? (pasillo.tramos ?? []).map((tramo) => datosTramo(tramo, pasillo)))
+    .sort((a, b) => a.inicio - b.inicio);
+  const resaltado = state.seleccion.pasilloId === pasillo.id ? ' resaltado' : '';
+  const etiqueta = etiquetaZonaPerimetral(pasillo);
+
+  return `<section class="mural mural-${orientacion}${resaltado}" data-pasillo-id="${pasillo.id}" data-tono="${tonoSector(zonaTienda(pasillo))}" aria-label="${escapeHtml(etiqueta)}">
+    <header class="mural-cabecera"><strong>${escapeHtml(nombre)}</strong>${detalle ? `<small>${escapeHtml(detalle)}</small>` : ''}</header>
+    <div class="mural-tramos">${lista.map((tramo) => tramoMural(tramo, pasillo)).join('')}</div>
+  </section>`;
+};
+
+const zonaSuperiorPerimetral = (pasillos) => {
+  if (!pasillos.length) return '';
+  return `<div class="zona-perimetral zona-superior" style="--zonas:${pasillos.length}">
+    ${pasillos.map((pasillo) => muralPerimetral(pasillo, 'horizontal')).join('')}
+  </div>`;
+};
+
+const zonaLateralPerimetral = (pasillo, lado, segmento) => {
+  if (!pasillo) return '';
+  const tramos = (pasillo.tramos ?? []).map((tramo) => datosTramo(tramo, pasillo)).sort((a, b) => a.inicio - b.inicio);
+  const mitad = Math.ceil(tramos.length / 2);
+  const visibles = segmento === 'norte' ? tramos.slice(0, mitad) : tramos.slice(mitad);
+  if (!visibles.length) return '';
+
+  return `<div class="zona-perimetral zona-lateral zona-${lado} zona-${segmento}">
+    ${muralPerimetral(pasillo, 'vertical', visibles)}
+  </div>`;
+};
+
 const plantillaEstanteFrontal = (tramo) => {
   const repisas = modulosPorNivel(tramo).map((modulo, indice) => {
     const { nivel, nombre } = NIVELES_REPISA[indice];
@@ -882,7 +988,7 @@ const moverProductoEntreRepisas = (ubicacionId, nivelDestino) => {
 
 const fichaPublica = ({ pasillo, tramo, datos, producto }) => {
   const productoId = producto?.id ?? state.seleccion.productoId;
-  const nombre = producto?.nombre ?? `Pasillo ${pasillo.numeroPasillo}`;
+  const nombre = producto?.nombre ?? (esPerimetral(pasillo) ? etiquetaZonaPerimetral(pasillo) : `Pasillo ${pasillo.numeroPasillo}`);
   const total = stockDelProducto(tramo, productoId);
   const asignacionesCentral = monopalletDelProducto(productoId);
   const textoCentral = asignacionesCentral.length
@@ -893,12 +999,14 @@ const fichaPublica = ({ pasillo, tramo, datos, producto }) => {
     : total > 0
       ? { clase: 'disponible', texto: '✔ Disponible en estante' }
       : { clase: 'sin-stock', texto: '✕ Agotado en estante' };
-  const referencia = posicionNatural(pasillo, tramo, datos);
+  const referencia = esPerimetral(pasillo)
+    ? `${etiquetaZonaPerimetral(pasillo)} · ${datos.codigo}`
+    : `${posicionNatural(pasillo, tramo, datos)} · ${datos.codigo}`;
 
   return `<header class="detalle-header">
       <h3 id="tituloDetalle">${escapeHtml(nombre)}</h3>
-      <p>Pasillo ${pasillo.numeroPasillo} (${escapeHtml(zonaTienda(pasillo))})</p>
-      <p class="detalle-posicion">${escapeHtml(referencia)} · ${datos.codigo} ${datos.inicio.toFixed(1)}–${datos.fin.toFixed(1)} m</p>
+      <p>${escapeHtml(esPerimetral(pasillo) ? etiquetaZonaPerimetral(pasillo) : `Pasillo ${pasillo.numeroPasillo} (${zonaTienda(pasillo)})`)}</p>
+      <p class="detalle-posicion">${escapeHtml(referencia)} ${datos.inicio.toFixed(1)}–${datos.fin.toFixed(1)} m</p>
     </header>
     <div class="ficha-publica">
       <p class="disponibilidad ${estado.clase}">${escapeHtml(estado.texto)}</p>
@@ -947,6 +1055,10 @@ export const pintarDetalle = () => {
   const { pasillo, tramo } = hallazgo;
   const datos = datosTramo(tramo, pasillo);
   const stockTotal = (tramo.modulos ?? []).reduce((total, modulo) => total + stockPiso(modulo), 0);
+  const perimetral = esPerimetral(pasillo);
+  const encabezado = perimetral
+    ? etiquetaTramoPerimetral(pasillo, Math.round(numeroDato(tramo, 'numeroMetro', 'numero_metro', 1)), datos.inicio, datos.fin)
+    : `Pasillo ${pasillo.numeroPasillo} · ${datos.codigo} (${etiquetaLado(tramo.lado)})`;
 
   detalle.hidden = false;
   seccionMapa?.classList.add('con-detalle');
@@ -956,8 +1068,8 @@ export const pintarDetalle = () => {
     contenidoDetalle.innerHTML = fichaPublica({ pasillo, tramo, datos, producto });
   } else {
     contenidoDetalle.innerHTML = `<header class="detalle-header">
-        <h3 id="tituloDetalle">Pasillo ${pasillo.numeroPasillo} · ${escapeHtml(datos.codigo)} (${etiquetaLado(tramo.lado)})</h3>
-        <p>${escapeHtml(pasillo.nombreSeccion)} · ${etiquetasEstado[estadoTramo(tramo)]} · Piso ${stockTotal} · ${datos.codigo} ${datos.inicio.toFixed(1)}–${datos.fin.toFixed(1)} m</p>
+        <h3 id="tituloDetalle">${escapeHtml(encabezado)}</h3>
+        <p>${escapeHtml(pasillo.nombreSeccion)} · ${etiquetasEstado[estadoTramo(tramo)]} · Piso ${stockTotal}${perimetral ? '' : ` · ${datos.codigo} ${datos.inicio.toFixed(1)}–${datos.fin.toFixed(1)} m`}</p>
         ${puedeConfigurarMetros() ? `<div class="menu-tramo">
           <label for="metrosTramo">Metros</label>
           <input id="metrosTramo" type="number" min="0.1" max="5" step="0.1" value="${datos.metros.toFixed(1)}" data-metros-tramo="${tramo.id}" data-valor-actual="${datos.metros.toFixed(1)}" title="Cambia el valor y se guarda automáticamente">
@@ -1076,26 +1188,40 @@ export const initMapa = ({ onSelect: callback } = {}) => {
     if (!dentro) cerrarResultados();
   });
 
-  contenedor.addEventListener('click', (evento) => {
-    if (!esOperativo()) return;
-    if (ignorarClic) {
-      ignorarClic = false;
-      return;
-    }
-    const isla = evento.target.closest('[data-isla]');
-    if (isla) {
-      abrirEditorCentral({ slot: Number(isla.dataset.isla) });
-      return;
-    }
-    const boton = evento.target.closest('[data-tramo-id]');
-    if (!boton) return;
-    enfocarMetrosTramo = Boolean(evento.target.closest('[data-accion="config-tramo"]'));
+  const abrirTramoMapa = (boton) => {
+    enfocarMetrosTramo = Boolean(boton.closest('[data-accion="config-tramo"]'));
     moduloClic = boton.dataset.moduloId ? Number(boton.dataset.moduloId) : null;
     try {
       onSelect({ tramoId: Number(boton.dataset.tramoId), productoId: null });
     } finally {
       moduloClic = null;
     }
+  };
+
+  contenedor.addEventListener('click', (evento) => {
+    const mural = evento.target.closest('.zona-perimetral');
+    if (!esOperativo() && !mural) return;
+    if (ignorarClic) {
+      ignorarClic = false;
+      return;
+    }
+    const isla = evento.target.closest('[data-isla]');
+    if (isla && esOperativo()) {
+      abrirEditorCentral({ slot: Number(isla.dataset.isla) });
+      return;
+    }
+    const boton = evento.target.closest('[data-tramo-id]');
+    if (!boton) return;
+    if (!esOperativo() && !boton.closest('.zona-perimetral')) return;
+    abrirTramoMapa(boton);
+  });
+
+  contenedor.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Enter' && evento.key !== ' ') return;
+    const objetivo = evento.target.closest('.mural-tramo[data-tramo-id]');
+    if (!objetivo) return;
+    evento.preventDefault();
+    abrirTramoMapa(objetivo);
   });
 
   const cerrarDetalle = () => {

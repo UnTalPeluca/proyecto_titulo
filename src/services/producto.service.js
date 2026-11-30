@@ -26,6 +26,7 @@ export const mapUbicacion = (row) => ({
     id: row.tramo_id,
     numeroMetro: row.numero_metro,
     lado: row.lado,
+    metros: row.tramo_metros == null ? null : Number(row.tramo_metros),
   },
   pasillo: {
     id: row.pasillo_id,

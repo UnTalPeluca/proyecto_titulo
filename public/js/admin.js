@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { state } from './state.js';
-import { dinero, escapeHtml, notificar } from './utils.js';
+import { dinero, escapeHtml, etiquetaPasillo, notificar } from './utils.js';
 
 const vista = document.getElementById('vistaAdmin');
 const formProducto = document.getElementById('formProducto');
@@ -31,7 +31,7 @@ let onChange = () => {};
 
 const opcionesModulo = (seleccionado) => state.mapa
   .flatMap((pasillo) => pasillo.tramos.flatMap((tramo) => tramo.modulos.map((modulo) => (
-    `<option value="${modulo.id}"${modulo.id === seleccionado ? ' selected' : ''}>P${pasillo.numeroPasillo} · M${tramo.numeroMetro} ${tramo.lado} · Mód.${modulo.id} N${modulo.nivelAltura}</option>`
+    `<option value="${modulo.id}"${modulo.id === seleccionado ? ' selected' : ''}>${escapeHtml(etiquetaPasillo(pasillo))} · M${tramo.numeroMetro} ${tramo.lado} · Mód.${modulo.id} N${modulo.nivelAltura}</option>`
   ))))
   .join('');
 
@@ -69,7 +69,7 @@ const pintarCategorias = () => {
 
 const pintarPasillos = () => {
   listaPasillos.innerHTML = pasillos.length ? pasillos.map((pasillo) => `<div class="fila-admin" data-pasillo="${pasillo.id}">
-    <div><strong>P${pasillo.numeroPasillo} · ${escapeHtml(pasillo.nombreSeccion)}</strong><span class="sku">Grid ${pasillo.filaGrid}/${pasillo.colGrid}</span></div>
+    <div><strong>${escapeHtml(etiquetaPasillo(pasillo))} · ${escapeHtml(pasillo.nombreSeccion)}</strong><span class="sku">Grid ${pasillo.filaGrid}/${pasillo.colGrid}</span></div>
     <div class="fila-admin-acciones">
       <button type="button" class="btn btn-suave" data-editar-pasillo="${pasillo.id}">Editar</button>
       <button type="button" class="btn btn-peligro" data-eliminar-pasillo="${pasillo.id}">Eliminar</button>
@@ -308,7 +308,7 @@ export const initAdmin = ({ onChanged } = {}) => {
     const botonEliminar = evento.target.closest('[data-eliminar-pasillo]');
     if (!botonEliminar) return;
     const pasillo = pasillos.find((item) => item.id === Number(botonEliminar.dataset.eliminarPasillo));
-    if (!pasillo || !window.confirm(`¿Eliminar el pasillo ${pasillo.numeroPasillo}?`)) return;
+    if (!pasillo || !window.confirm(`¿Eliminar ${etiquetaPasillo(pasillo)}?`)) return;
 
     try {
       await api.eliminarPasillo(pasillo.id);
